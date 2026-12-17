@@ -12,8 +12,8 @@ const sections = {
   hero: ".hero",
   about: "#approach",
   treatments: "#treatments",
-  technology: "#treatments figure",
-  team: ".team",
+  technology: ".technology",
+  catalogue: ".catalogue",
   journey: ".journey",
   faq: "#faq",
   form: "#enquiry",
@@ -36,12 +36,12 @@ async function run() {
     });
     await page.route(/^https?:/, (r) => r.abort());
     for (const width of [
-      1440, 390, 320, 360, 375, 414, 430, 768, 1024, 1280, 1366, 1536, 1920,
+      1440, 390, 320, 360, 375, 414, 430, 768, 820, 1024, 1280, 1366, 1536, 1920,
       2560,
     ]) {
       await page.setViewportSize({ width, height: width < 760 ? 844 : 960 });
       await page.goto(url);
-      if ([390, 1440].includes(width)) {
+      if ([320, 375, 390, 768, 1024, 1440, 1920].includes(width)) {
         await page.evaluate(
           async (href) => {
             const link = document.querySelector("link[rel=stylesheet]");
@@ -51,7 +51,7 @@ async function run() {
               link.href = href;
             });
           },
-          pathToFileURL(path.join(__dirname, "before.css")).href,
+          pathToFileURL(path.join(__dirname, "refinement/before/style.css")).href,
         );
         await page.evaluate(async () => {
           await document.fonts.ready;
@@ -106,7 +106,7 @@ async function run() {
         for (const a of document.links) {
           if (a.hash && !document.querySelector(a.hash)) failures.push(a.href);
           if (
-            a.matches("a.pill") &&
+            a.matches("a.pill") && !a.hash &&
             a.href !== "https://curvz.com.au/book-appointment/"
           )
             failures.push(a.href);
@@ -133,9 +133,6 @@ async function run() {
           )
             errors.push("sticky header");
           await capture("sticky-cta", page.locator("header"));
-          await page.click("#menu");
-          await capture("mobile-navigation", page);
-          await page.keyboard.press("Escape");
         }
         for (const [i, button] of (
           await page.locator(".pill,button:visible").all()
@@ -174,20 +171,8 @@ async function run() {
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(url);
-      if (width === 390) {
-        await page.click("#menu");
-        await page.keyboard.press("Escape");
-        assert(
-          await page
-            .locator("#menu")
-            .evaluate((e) => document.activeElement === e),
-        );
-      }
-      for (const id of ["treatments", "approach", "locations", "faq"]) {
-        if (width === 390) await page.click("#menu");
-        await page.click('nav a[href="#' + id + '"]');
-        assert(page.url().endsWith("#" + id));
-      }
+      assert.equal(await page.locator("header nav, header button").count(), 0);
+      assert.equal(await page.locator("header .pill").count(), 1);
       for (const item of await page.locator("details").all()) {
         const before = await item.evaluate((e) => e.open);
         await item.locator("summary").press("Enter");

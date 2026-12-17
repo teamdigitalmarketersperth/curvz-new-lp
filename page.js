@@ -1,35 +1,7 @@
-const header = document.querySelector("header");
-const menu = document.querySelector("#menu");
-const links = document.querySelector("nav");
-const compact = matchMedia("(max-width:900px)");
-function showMenu(open) {
-  menu.hidden = !compact.matches;
-  links.hidden = compact.matches && !open;
-  menu.setAttribute("aria-expanded", String(open));
-}
-header.classList.add("enhanced");
-function resizeMenu() {
-  if (compact.matches) header.firstElementChild.append(links);
-  else header.querySelector(".pill").before(links);
-  showMenu(false);
-}
-resizeMenu();
-compact.addEventListener("change", resizeMenu);
-menu.onclick = () => showMenu(links.hidden);
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && compact.matches && !links.hidden) {
-    showMenu(false);
-    menu.focus();
-  }
-});
-document.addEventListener("focusin", (e) => {
-  if (!header.contains(e.target)) showMenu(false);
-});
 function track(type) {
   document.dispatchEvent(new CustomEvent("curvz-action", { detail: type }));
 }
 document.addEventListener("click", (e) => {
-  if (!menu.contains(e.target)) showMenu(false);
   const a = e.target.closest("a");
   if (!a) return;
   if (a.protocol === "tel:") track("phone");
@@ -94,3 +66,48 @@ form.onsubmit = async (e) => {
     statusText.focus();
   }
 };
+
+document.querySelectorAll(".catalogue").forEach((section) => {
+  const buttons = [...section.querySelectorAll("h3 button")];
+  const photos = [...section.querySelectorAll(".treatment-photos img")];
+  if (!buttons.length) return;
+  let current = 0;
+
+  function selectTreatment(index) {
+    buttons.forEach((button, i) => {
+      const expanded = i === index;
+      const article = button.closest("article");
+      const panel = section.querySelector("#" + button.getAttribute("aria-controls"));
+      button.setAttribute("aria-expanded", String(expanded));
+      if (article) article.classList.toggle("is-active", expanded);
+      if (panel) panel.inert = !expanded;
+    });
+    if (index === -1) return;
+    photos.forEach((photo, i) => {
+      const active = i === index;
+      photo.classList.toggle("previous", i === current && i !== index);
+      photo.classList.toggle("active", active);
+      photo.setAttribute("aria-hidden", String(!active));
+    });
+    current = index;
+  }
+
+  buttons.forEach((button, index) => {
+    button.addEventListener("click", () => {
+      selectTreatment(button.getAttribute("aria-expanded") === "true" ? -1 : index);
+    });
+    button.addEventListener("keydown", (e) => {
+      let next = -1;
+      if (e.key === "ArrowDown") next = (index + 1) % buttons.length;
+      else if (e.key === "ArrowUp")
+        next = (index - 1 + buttons.length) % buttons.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = buttons.length - 1;
+      if (next === -1) return;
+      e.preventDefault();
+      buttons[next].focus();
+    });
+  });
+
+  selectTreatment(0);
+});
